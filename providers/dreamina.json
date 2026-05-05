@@ -1,0 +1,87 @@
+{
+  "name": "dreamina",
+  "display_name": "Dreamina (ByteDance / Jimeng AI)",
+  "docs_url": "https://dreamina.capcut.com/ai-tool/platform",
+  "verified": false,
+  "verified_note": "TODO: This config has NOT been tested with a real API call. Endpoint paths and parameter names below are placeholders based on the public Volcengine/Jimeng product page and MUST be confirmed against the official API documentation before use. Do not ship without verifying.",
+
+  "endpoints": {
+    "base": "https://visual.volcengineapi.com",
+    "generate": {
+      "method": "POST",
+      "path": "/?Action=CVSync2AsyncSubmitTask&Version=2022-08-31",
+      "__todo": "Confirm exact action name and version for video generation. Dreamina/Jimeng's public REST endpoint and signing scheme are documented at the docs_url above; fill in real values after reading the docs."
+    },
+    "asset_status": {
+      "method": "POST",
+      "path": "/?Action=CVSync2AsyncGetResult&Version=2022-08-31",
+      "json_body": { "task_id": "${job_id}" },
+      "__todo": "Confirm result-polling action name."
+    }
+  },
+
+  "auth": {
+    "type": "signed_request",
+    "__todo": "Volcengine uses AWS SigV4-style request signing with AccessKey + SecretKey. The current adapter does not implement signed_request. Either (a) extend the adapter, or (b) wrap requests through Volcengine's SDK before calling out.",
+    "env_required": ["DREAMINA_ACCESS_KEY", "DREAMINA_SECRET_KEY"]
+  },
+
+  "default_headers": {
+    "Content-Type": "application/json"
+  },
+
+  "request_template": {
+    "req_key": "jimeng_vgfm_t2v_l20",
+    "prompt": "${prompt}",
+    "aspect_ratio": "${aspect_ratio}",
+    "duration": "${duration}",
+    "__conditional": {
+      "image_url": { "when": "ref_image_url", "value": "${ref_image_url}" }
+    },
+    "__todo": "Confirm req_key, parameter names, and whether reference images are passed by URL or base64."
+  },
+
+  "response": {
+    "job_id_path": "data.task_id",
+    "credits_path": null
+  },
+
+  "upload": {
+    "strategy": "not_supported",
+    "__todo": "Dreamina typically expects a public URL for the reference image (no presigned upload). Adapter should be extended to host or pass through URLs."
+  },
+
+  "polling": {
+    "enabled": true,
+    "interval_seconds": 10,
+    "status_path": "data.status",
+    "video_url_path": "data.video_url",
+    "success_status": "done",
+    "failure_statuses": ["failed", "expired"],
+    "__todo": "Confirm status enum values."
+  },
+
+  "capabilities": {
+    "supports_text_to_video": true,
+    "supports_image_to_video": true,
+    "supports_video_to_video": false,
+    "supports_real_face_cloning": false,
+    "supports_real_face_cloning_note": "Dreamina is a stylized text/image-to-video engine. It will NOT preserve a real person's identity from a reference photo. Promise this only with a stylized character, never as a literal face clone.",
+    "supports_voice_cloning": false,
+    "supports_reference_images": true,
+    "supports_reference_videos": false,
+    "max_reference_images": 1,
+    "max_duration_seconds": 10,
+    "supported_aspect_ratios": ["16:9", "9:16", "1:1", "4:3", "3:4"],
+    "supported_resolutions": ["720p"],
+    "blocks_copyrighted_content": true,
+    "blocks_revealing_clothing": true
+  },
+
+  "cost": {
+    "currency": "USD",
+    "text_to_video_per_second": null,
+    "image_to_video_per_second": null,
+    "notes": "TODO: fill in once you've confirmed Dreamina's pricing at the docs_url."
+  }
+}

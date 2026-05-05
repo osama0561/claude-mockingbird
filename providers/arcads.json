@@ -1,0 +1,95 @@
+{
+  "name": "arcads",
+  "display_name": "Arcads (Seedance 2.0)",
+  "docs_url": "https://arcads.ai",
+  "verified": true,
+  "verified_note": "Mapped 1:1 from the original claude-arcads workflow that has been used in production by the upstream author. Behavior is byte-equivalent to arcads_client.py.",
+
+  "endpoints": {
+    "base": "https://external-api.arcads.ai",
+    "presigned_upload": {
+      "method": "POST",
+      "path": "/v1/file-upload/get-presigned-url",
+      "json_body": { "fileType": "${file_type}" }
+    },
+    "generate": {
+      "method": "POST",
+      "path": "/v2/videos/generate"
+    },
+    "asset_status": {
+      "method": "GET",
+      "path": "/v1/assets/${job_id}"
+    }
+  },
+
+  "auth": {
+    "type": "header",
+    "header_name": "Authorization",
+    "value_template": "${env:ARCADS_KEY}",
+    "env_required": ["ARCADS_KEY", "ARCADS_PRODUCT_ID"]
+  },
+
+  "default_headers": {
+    "Content-Type": "application/json"
+  },
+
+  "request_template": {
+    "model": "seedance-2.0",
+    "productId": "${env:ARCADS_PRODUCT_ID}",
+    "aspectRatio": "${aspect_ratio}",
+    "duration": "${duration}",
+    "resolution": "${resolution}",
+    "prompt": "${prompt}",
+    "__conditional": {
+      "referenceImages": { "when": "ref_images", "value": "${ref_images}" },
+      "referenceVideos": { "when": "ref_videos", "value": "${ref_videos}" }
+    }
+  },
+
+  "response": {
+    "job_id_path": "id",
+    "credits_path": "data.creditsCharged"
+  },
+
+  "upload": {
+    "strategy": "presigned_put",
+    "presigned_url_path": "presignedUrl",
+    "uploaded_path_path": "filePath",
+    "put_headers": { "Content-Type": "${file_type}" }
+  },
+
+  "polling": {
+    "enabled": true,
+    "interval_seconds": 30,
+    "status_path": "status",
+    "video_url_path": "url",
+    "success_status": "generated",
+    "failure_statuses": ["failed"]
+  },
+
+  "capabilities": {
+    "supports_text_to_video": true,
+    "supports_image_to_video": true,
+    "supports_video_to_video": true,
+    "supports_real_face_cloning": true,
+    "supports_voice_cloning": false,
+    "supports_reference_images": true,
+    "supports_reference_videos": true,
+    "reference_images_and_videos_mutually_exclusive": true,
+    "max_reference_images": 4,
+    "max_duration_seconds": 15,
+    "supported_aspect_ratios": ["9:16", "16:9", "1:1"],
+    "supported_resolutions": ["720p", "1080p"],
+    "blocks_copyrighted_content": true,
+    "blocks_revealing_clothing": true,
+    "moderation_notes": "Bare legs, shorts, and bodycon clothing trigger moderation. Use covered clothing (e.g. light linen wide-leg trousers)."
+  },
+
+  "cost": {
+    "currency": "credits",
+    "image_to_video_per_second": 48,
+    "video_to_video_per_second": 80,
+    "text_to_video_per_second": 48,
+    "notes": "i2v (referenceImages) is the cheaper default. v2v (referenceVideos) is reserved for character/style match in extend-and-stitch."
+  }
+}

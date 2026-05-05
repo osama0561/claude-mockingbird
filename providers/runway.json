@@ -1,0 +1,86 @@
+{
+  "name": "runway",
+  "display_name": "Runway (Gen-4 / Gen-3 Alpha Turbo)",
+  "docs_url": "https://docs.dev.runwayml.com",
+  "verified": false,
+  "verified_note": "TODO: This config has NOT been tested with a real API call. The endpoint and field names below match the publicly documented shape of Runway's Developer API as of writing, but they must be re-checked against the live docs before use.",
+
+  "endpoints": {
+    "base": "https://api.dev.runwayml.com",
+    "generate": {
+      "method": "POST",
+      "path": "/v1/image_to_video"
+    },
+    "asset_status": {
+      "method": "GET",
+      "path": "/v1/tasks/${job_id}"
+    }
+  },
+
+  "auth": {
+    "type": "header",
+    "header_name": "Authorization",
+    "value_template": "Bearer ${env:RUNWAY_API_KEY}",
+    "env_required": ["RUNWAY_API_KEY"]
+  },
+
+  "default_headers": {
+    "Content-Type": "application/json",
+    "X-Runway-Version": "2024-11-06",
+    "__todo": "Update X-Runway-Version to whatever the docs currently require."
+  },
+
+  "request_template": {
+    "model": "gen3a_turbo",
+    "promptText": "${prompt}",
+    "duration": "${duration}",
+    "ratio": "${aspect_ratio_runway}",
+    "__conditional": {
+      "promptImage": { "when": "ref_image_url", "value": "${ref_image_url}" }
+    },
+    "__todo": "Confirm field names and the legal value set for `ratio` (Runway uses fixed strings like '1280:768'). Map our internal aspect_ratio (e.g. '9:16') to Runway's strings inside the adapter."
+  },
+
+  "response": {
+    "job_id_path": "id",
+    "credits_path": null
+  },
+
+  "upload": {
+    "strategy": "url_only",
+    "__todo": "Runway expects a public HTTPS URL or a data URI for the reference image. The adapter should accept a local file and either upload it to a temp host or convert it to a data URI before sending."
+  },
+
+  "polling": {
+    "enabled": true,
+    "interval_seconds": 5,
+    "status_path": "status",
+    "video_url_path": "output[0]",
+    "success_status": "SUCCEEDED",
+    "failure_statuses": ["FAILED", "CANCELLED"]
+  },
+
+  "capabilities": {
+    "supports_text_to_video": false,
+    "supports_text_to_video_note": "Runway's Developer API requires a reference image (image-to-video). Pure text prompts are not exposed through this endpoint.",
+    "supports_image_to_video": true,
+    "supports_video_to_video": false,
+    "supports_real_face_cloning": false,
+    "supports_real_face_cloning_note": "Runway preserves the look of the input image but is not a literal identity-cloning engine. Treat resemblance as best-effort.",
+    "supports_voice_cloning": false,
+    "supports_reference_images": true,
+    "supports_reference_videos": false,
+    "max_reference_images": 1,
+    "max_duration_seconds": 10,
+    "supported_aspect_ratios": ["16:9", "9:16"],
+    "supported_resolutions": ["720p"],
+    "blocks_copyrighted_content": true,
+    "blocks_revealing_clothing": true
+  },
+
+  "cost": {
+    "currency": "credits",
+    "image_to_video_per_second": null,
+    "notes": "TODO: confirm credit/USD cost per generation from the docs_url. Runway sells credits per month; price-per-second varies by model."
+  }
+}
